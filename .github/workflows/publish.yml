@@ -1,13 +1,21 @@
 name: Publish to npm
 
 # Publishes the package with npm "trusted publishing" (OIDC) — no NPM_TOKEN,
-# no one-time password. One-time setup on npmjs.com:
-#   package → Settings → Trusted publishing → GitHub Actions
-#     owner: wutiaowu5t5
-#     repository: hexo-contribution-calendar
-#     workflow: publish.yml
-#     environment: (leave empty)
-# After that, pushing a tag like v0.1.4 (or running this workflow by hand) publishes.
+# no one-time password.
+#
+# One-time setup on npmjs.com (package → Settings → Trusted publishing):
+#   Provider: GitHub Actions
+#   Owner:    wutiaowu5t5
+#   Repo:     hexo-contribution-calendar
+#   Workflow: publish.yml
+#   Environment: (empty)
+#
+# NOTE: do NOT pass `registry-url` to setup-node here. It writes
+# `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` and injects GITHUB_TOKEN
+# as NODE_AUTH_TOKEN, which makes npm 11 skip the OIDC path and fail with 401.
+#
+# Publish: push a tag `vX.Y.Z` (must match package.json) or run this workflow
+# by hand from the Actions tab / `gh workflow run publish.yml`.
 
 on:
   push:
@@ -23,18 +31,18 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - name: Use the npm version that supports trusted publishing
-        run: npm install -g npm@latest
+      - name: Use the npm CLI that supports trusted publishing
+        run: npm install -g npm@latest && npm --version
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts || npm install --ignore-scripts
+        run: npm ci
 
       - name: Run tests
         run: npm test
