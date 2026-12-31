@@ -1,6 +1,6 @@
 {
   "name": "hexo-contribution-calendar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A configurable, dependency-free GitHub contribution calendar for Hexo: heatmap + monthly bars, dual data sources with automatic fallback, localStorage cache, build-time snapshot, i18n (zh-CN/en), dark mode and full keyboard/touch interaction.",
   "main": "index.js",
   "files": [

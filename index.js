@@ -43,9 +43,12 @@ function siteRoot() {
   return root.slice(-1) === '/' ? root : root + '/';
 }
 
+const PKG_VERSION = require('./package.json').version;
+
 function configScript(state) {
   const payload = Object.assign({}, state.cfg, {
     root: siteRoot(),
+    version: PKG_VERSION,
     snapshot: state.snapshot || null
   });
   return 'window.__CCAL_CONFIG__=' + jsString(payload) + ';';
