@@ -49,5 +49,13 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Debug OIDC environment
+        run: |
+          echo "GITHUB_ACTIONS=$GITHUB_ACTIONS"
+          echo "id-token url set: $([ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ] && echo yes || echo no)"
+          echo "id-token token set: $([ -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ] && echo yes || echo no)"
+          echo "NODE_AUTH_TOKEN set: $([ -n "$NODE_AUTH_TOKEN" ] && echo yes || echo no)"
+          echo "npm version: $(npm --version)"
+
       - name: Publish
-        run: npm publish --access public --provenance
+        run: npm publish --access public --provenance --loglevel verbose
