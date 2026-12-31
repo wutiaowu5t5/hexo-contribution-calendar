@@ -12,7 +12,7 @@
     "_config.yml"
   ],
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/config.test.js"
   },
   "keywords": [
     "hexo",
