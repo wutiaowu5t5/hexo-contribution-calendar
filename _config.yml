@@ -1,0 +1,84 @@
+# ============================================================
+# hexo-contribution-calendar — default configuration
+#
+# Copy the `contribution_calendar:` block into the site's _config.yml,
+# OR copy this file to <site>/_config.contribution_calendar.yml
+# (in that case drop the top-level `contribution_calendar:` line).
+#
+# Every key is optional. Check what is actually in effect with:
+#     npx hexo ghc
+# ============================================================
+
+contribution_calendar:
+  # ---------- identity ----------
+  enable: true
+  user: ''                 # GitHub login, e.g. 'octocat' (required)
+  users: []                # several cards at once; ignores `user` when set
+  title: ''                # empty = localized default ("提交日历" / "Contribution Calendar")
+  year: null               # start year (e.g. 2025) or null = last 12 months
+
+  # ---------- where to mount ----------
+  home_only: true          # inject only on the home page (false = every page)
+  mount: '#recent-posts'   # CSS selector of the container
+  position: before         # before | after | append
+  tag: true                # enable {% contribution_calendar %}
+
+  # ---------- data ----------
+  providers: [circle-api, jogruber]   # order = fallback order
+  api: ''                  # custom circle-api style endpoint, empty = built-in
+  timeout: 8000
+  cache_minutes: 30        # localStorage TTL
+  lazy: true               # true | false | rootMargin string e.g. '300px'
+  retry: 1                 # retries after a failed load
+  retry_delay: 1500        # ms between retries
+  build_snapshot: false    # fetch once while generating → zero requests on first paint
+  year_nav: true           # ‹ year › switcher (needs the jogruber provider)
+
+  # ---------- look ----------
+  cell: null               # px; null = responsive default (12 / 11 / 10 / 9)
+  cell_gap: null           # px; null = responsive default (3 / 2)
+  radius: null             # px; null = 8
+  week_start: sunday       # sunday | monday
+  colors:
+    follow_theme: false    # derive the 4 shades from a theme CSS variable
+    theme_var: '--anzhiyu-main'
+    light: ['#ebedf0', '#bcd9ff', '#8bbdff', '#4f93f5', '#1f6feb']
+    dark: ['#2a2a2a', '#123a5e', '#1c5c9c', '#3a86d9', '#79c0ff']
+  theme_adapter: butterfly # butterfly | none
+
+  # ---------- stats ----------
+  stats:
+    enable: true
+    # any of: total, last30, last7, current_streak, longest_streak, best_day,
+    #         last_commit, top_weekday, weekday_ratio, avg_per_day
+    items: [total, last30, last7, current_streak, longest_streak, best_day]
+    columns: null          # null = auto, or a number (e.g. 3)
+  compare_last_visit: true # "较上次访问 +3 次"
+  badges:
+    enable: true
+    streak: [7, 30]        # thresholds in days
+    best_day: [10, 25]     # thresholds in commits
+    total: [365, 1000]     # thresholds in commits
+
+  # ---------- views & interaction ----------
+  views: [heatmap, bar]    # any of: heatmap, bar
+  default_view: heatmap
+  remember_view: true      # remember the chosen view in localStorage
+  tooltip: true
+  click_to_github: true
+  keyboard: true           # arrow keys / Home / End / Enter inside the grid
+  hotkeys: true            # t = today, r = refresh, [ / ] = year
+  week_summary: true       # "本周 3.1 – 3.7 · 共 5 次"
+  hover_highlight: true    # light up the hovered week column + weekday row
+  range_select: true       # drag to sum a date range (mouse / pen)
+  today_button: true
+  scroll_to_today: auto    # auto | always | never
+  share: true
+  share_mode: auto         # auto | native | clipboard
+
+  # ---------- misc ----------
+  animation: true
+  skeleton: true
+  locale: zh-CN            # zh-CN | en
+  locale_overrides: {}     # e.g. { "stats.total": "Total", "notice.error": "..." }
+  debug: false             # also: localStorage.ccal_debug = '1' or ?ccal_debug

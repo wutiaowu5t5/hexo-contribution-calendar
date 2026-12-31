@@ -1,0 +1,46 @@
+{
+  "name": "hexo-contribution-calendar",
+  "version": "0.1.0",
+  "description": "A configurable, dependency-free GitHub contribution calendar for Hexo: heatmap + monthly bars, dual data sources with automatic fallback, localStorage cache, build-time snapshot, i18n (zh-CN/en), dark mode and full keyboard/touch interaction.",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "_config.yml"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "hexo",
+    "hexo-plugin",
+    "contribution",
+    "contributions",
+    "calendar",
+    "github",
+    "heatmap",
+    "widget"
+  ],
+  "author": "wutiaowu5t5",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "hexo": ">=6.0.0"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wutiaowu5t5/hexo-contribution-calendar.git"
+  },
+  "homepage": "https://github.com/wutiaowu5t5/hexo-contribution-calendar#readme",
+  "bugs": {
+    "url": "https://github.com/wutiaowu5t5/hexo-contribution-calendar/issues"
+  }
+}
