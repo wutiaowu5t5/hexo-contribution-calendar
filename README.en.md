@@ -157,6 +157,20 @@ Every key is optional; these are the defaults.
 | heatmap / monthly bars | switch views (remembered) |
 | `t` / `r` / `[` `]` | page hotkeys (ignored inside inputs) |
 
+## Switching years
+
+`‹ year ›` cycles between the rolling last-12-months view and calendar years (via jogruber's `?y=`). **The card
+keeps the same height** across the switch:
+
+- both modes render the same number of stat tiles — a named year relabels 近 30 天 / 近 7 天 as 年末 30 天 / 年末 7 天
+  (`Final 30 days` / `Final 7 days`) and computes them over that year's last 30 / 7 days;
+- the line under the tiles is always there: the rolling window shows “较上次访问 +N 次”, a named year shows
+  `统计区间 2025.01.01 → 2025.12.31 · 共 365 天`; the last-visit memory is only read/written for the rolling window;
+- skeleton tiles have the same three lines as real tiles, so the loading state is already the final height;
+- the heatmap scroller reserves the horizontal scrollbar height, so a 53-week and a 54-week window match;
+- for a named year, “last N days” and the current streak count up to today only (a full-year payload includes
+  future zero days).
+
 ## Providers
 
 Tried in `providers` order:
