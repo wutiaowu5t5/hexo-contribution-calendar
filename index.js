@@ -6,10 +6,10 @@
  * instead of exporting a function.
  *
  * Registers:
- *   - routes   contribution-calendar/{calendar.js,calendar.css,config.js,config.json}
+ *   - routes   contribution-calendar/{core.js,calendar.js,calendar.css,config.js}
  *   - injects  the stylesheet (head_end) and the runtime (body_end)
  *   - tag      {% contribution_calendar [user=] [view=] [year=] [title=] %}
- *   - console  `hexo ghc` — print the effective config + warnings
+ *   - console  `hexo ghc [init|check]` — effective config / scaffold / probe providers
  *   - filter   before_generate → optional build-time snapshot
  */
 
@@ -18,12 +18,14 @@
 const fs = require('fs');
 const path = require('path');
 const { loadConfig } = require('./lib/config');
-const { collect } = require('./lib/snapshot');
+const { collect, probe } = require('./lib/snapshot');
 
 const LOG = '[contribution-calendar]';
 const ROUTE_DIR = 'contribution-calendar';
+const CORE_FILE = path.join(__dirname, 'lib', 'core.js');
 const JS_FILE = path.join(__dirname, 'lib', 'calendar.js');
 const CSS_FILE = path.join(__dirname, 'lib', 'calendar.css');
+const TEMPLATE_FILE = path.join(__dirname, '_config.yml');
 
 function readAsset(file) {
   return fs.readFileSync(file, 'utf8');
@@ -74,11 +76,66 @@ function getState(reload) {
   return state;
 }
 
+// ------------------------------------------------------------ old config
+function warnLegacyConfig() {
+  const legacy = hexo.config && hexo.config.githubcalendar;
+  if (legacy !== undefined) {
+    hexo.log.warn(LOG + ' `githubcalendar:` in _config.yml belongs to the old hexo-githubcalendar plugin and is no longer read.');
+    hexo.log.warn(LOG + '   → move your GitHub login to `contribution_calendar: { user: <login> }` (see the plugin README / `npx hexo ghc`).');
+  }
+  try {
+    const pkgFile = path.join(hexo.base_dir || process.cwd(), 'package.json');
+    if (fs.existsSync(pkgFile)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+      const deps = Object.assign({}, pkg.dependencies, pkg.devDependencies);
+      if (deps['hexo-githubcalendar']) {
+        hexo.log.warn(LOG + ' `hexo-githubcalendar` is still in package.json — it injects its own canvas calendar and now runs alongside this plugin.');
+        hexo.log.warn(LOG + '   → remove it: npm uninstall hexo-githubcalendar');
+      }
+    }
+  } catch (err) { /* package.json unreadable — skip the hint */ }
+}
+
 // ---------------------------------------------------------------- console
-hexo.extend.console.register('ghc', 'Print the effective contribution-calendar configuration', function () {
+hexo.extend.console.register('ghc', 'contribution-calendar: show the effective config, scaffold it or probe the providers', {
+  usage: '[init|check]',
+  arguments: [{ name: 'action', desc: 'init = write _config.contribution_calendar.yml, check = probe the providers' }]
+}, function (args) {
+  const action = (args && args._ && args._[0]) || '';
   const st = getState(true);
+
+  if (action === 'init') {
+    const dest = path.join(hexo.base_dir || process.cwd(), '_config.contribution_calendar.yml');
+    if (fs.existsSync(dest)) {
+      hexo.log.warn(LOG + ' _config.contribution_calendar.yml already exists — edit it (or delete it and run `hexo ghc init` again).');
+      return;
+    }
+    fs.writeFileSync(dest, readAsset(TEMPLATE_FILE));
+    hexo.log.info(LOG + ' wrote _config.contribution_calendar.yml — fill in `user:` (it wins over the contribution_calendar: block in _config.yml).');
+    return;
+  }
+
+  if (action === 'check') {
+    return probe(st.cfg).then((results) => {
+      if (!results.length) {
+        hexo.log.warn(LOG + ' no user configured yet — set `contribution_calendar.user` first.');
+        return;
+      }
+      hexo.log.info(LOG + ' provider probe for ' + (st.cfg.user || (st.cfg.users[0] && st.cfg.users[0].user)) + ':');
+      results.forEach((r) => {
+        const line = r.provider + ': ' + (r.ok ? 'OK · ' + r.days + ' days · ' + r.ms + 'ms' : 'FAILED · ' + r.error + ' · ' + r.ms + 'ms');
+        if (r.ok) hexo.log.info(LOG + '   ' + line);
+        else hexo.log.warn(LOG + '   ' + line);
+      });
+      if (st.warnings.length) {
+        hexo.log.warn(LOG + ' config warnings:');
+        st.warnings.forEach((w) => hexo.log.warn(LOG + '   - ' + w));
+      }
+    });
+  }
+
   const view = Object.assign({}, st.cfg, { snapshot: st.snapshot ? Object.keys(st.snapshot) : null });
-  hexo.log.info('Effective configuration (' + (st.cfg.enable ? 'enabled' : 'disabled') + '):');
+  hexo.log.info('Effective configuration (' + (st.cfg.enable ? 'enabled' : 'disabled') + ', v' + PKG_VERSION + '):');
   console.log(JSON.stringify(view, null, 2));
   if (st.warnings.length) {
     hexo.log.warn('Warnings:');
@@ -89,6 +146,8 @@ hexo.extend.console.register('ghc', 'Print the effective contribution-calendar c
 });
 
 // ------------------------------------------------------------------ setup
+warnLegacyConfig();
+
 const st = getState(true);
 const cfg = st.cfg;
 
@@ -108,6 +167,7 @@ if (!cfg.enable) {
   // `before_generate`, so the snapshot below is already in place.
   hexo.extend.generator.register('contribution-calendar', function () {
     return [
+      { path: ROUTE_DIR + '/core.js', data: readAsset(CORE_FILE) },
       { path: ROUTE_DIR + '/calendar.js', data: readAsset(JS_FILE) },
       { path: ROUTE_DIR + '/calendar.css', data: readAsset(CSS_FILE) },
       { path: ROUTE_DIR + '/config.js', data: configScript(state) }
@@ -119,11 +179,14 @@ if (!cfg.enable) {
   const headTag = '<link rel="stylesheet" href="' + root + ROUTE_DIR + '/calendar.css">';
   const bodyTag =
     '<script src="' + root + ROUTE_DIR + '/config.js"></script>' +
+    '<script src="' + root + ROUTE_DIR + '/core.js"></script>' +
     '<script defer src="' + root + ROUTE_DIR + '/calendar.js"></script>';
 
   hexo.extend.injector.register('head_end', headTag, 'default');
 
-  if (!cfg.home_only) {
+  // `pages` is a whitelist evaluated in the browser, so when it is set the
+  // runtime has to be on every page (it is tiny; it mounts only where allowed).
+  if (!cfg.home_only || cfg.pages.length) {
     hexo.extend.injector.register('body_end', bodyTag, 'default');
   } else {
     hexo.extend.injector.register('body_end', bodyTag, 'home');

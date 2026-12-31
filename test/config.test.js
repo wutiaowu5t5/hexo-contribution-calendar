@@ -54,8 +54,18 @@ test('enum values fall back to the default', () => {
 
 test('users accepts a comma separated string and wins over user', () => {
   const { cfg, warnings } = loadConfig(hexoWith({ user: 'me', users: ' a, @b ,a' }));
-  assert.deepStrictEqual(cfg.users, ['a', 'b']);
+  assert.deepStrictEqual(cfg.users, [{ user: 'a' }, { user: 'b' }]);
   assert.ok(warnings.some((w) => w.includes('`user` is ignored')));
+});
+
+test('users accepts per-user objects (title / view / year)', () => {
+  const { cfg } = loadConfig(hexoWith({
+    users: [{ user: '@alice', title: 'Alice', view: 'bar', year: 2025 }, 'bob']
+  }));
+  assert.deepStrictEqual(cfg.users, [
+    { user: 'alice', title: 'Alice', view: 'bar', year: 2025 },
+    { user: 'bob' }
+  ]);
 });
 
 test('stats items are filtered and booleans are respected', () => {
@@ -94,6 +104,99 @@ test('palette must be 5 colours', () => {
   const { cfg, warnings } = loadConfig(hexoWith({ user: 'a', colors: { light: ['#fff', '#000'] } }));
   assert.deepStrictEqual(cfg.colors.light, DEFAULTS.colors.light);
   assert.ok(warnings.some((w) => w.includes('colors.light')));
+});
+
+test('colour presets fill the palette unless the user set one explicitly', () => {
+  const preset = loadConfig(hexoWith({ user: 'a', colors: { preset: 'github' } })).cfg;
+  assert.strictEqual(preset.colors.light[4], '#216e39');
+  assert.strictEqual(preset.colors.dark[4], '#39d353');
+
+  const explicit = loadConfig(hexoWith({
+    user: 'a', colors: { preset: 'github', light: ['#e', '#1', '#2', '#3', '#4'] }
+  })).cfg;
+  assert.deepStrictEqual(explicit.colors.light, ['#e', '#1', '#2', '#3', '#4']);
+  assert.strictEqual(explicit.colors.dark[4], '#39d353', 'dark still comes from the preset');
+
+  const bad = loadConfig(hexoWith({ user: 'a', colors: { preset: 'rainbow' } }));
+  assert.strictEqual(bad.cfg.colors.preset, '');
+  assert.ok(bad.warnings.some((w) => w.includes('colors.preset')));
+});
+
+test('thresholds must be 4 ascending positive numbers', () => {
+  const ok = loadConfig(hexoWith({ user: 'a', colors: { thresholds: [1, 5, 12, 20] } }));
+  assert.deepStrictEqual(ok.cfg.colors.thresholds, [1, 5, 12, 20]);
+  assert.deepStrictEqual(ok.warnings, []);
+
+  const bad = loadConfig(hexoWith({ user: 'a', colors: { thresholds: [5, 1] } }));
+  assert.deepStrictEqual(bad.cfg.colors.thresholds, []);
+  assert.ok(bad.warnings.some((w) => w.includes('colors.thresholds')));
+});
+
+test('dark_mode enum, dark_selector sanity and timezone validation', () => {
+  const ok = loadConfig(hexoWith({ user: 'a', colors: { dark_mode: 'media' }, timezone: 'Asia/Shanghai' })).cfg;
+  assert.strictEqual(ok.colors.dark_mode, 'media');
+  assert.strictEqual(ok.timezone, 'Asia/Shanghai');
+
+  const bad = loadConfig(hexoWith({ user: 'a', colors: { dark_mode: 'neon', dark_selector: 'body{x}' }, timezone: 'Mars/Base' }));
+  assert.strictEqual(bad.cfg.colors.dark_mode, 'auto');
+  assert.strictEqual(bad.cfg.colors.dark_selector, '');
+  assert.strictEqual(bad.cfg.timezone, '');
+  assert.ok(bad.warnings.some((w) => w.includes('dark_mode')));
+  assert.ok(bad.warnings.some((w) => w.includes('dark_selector')));
+  assert.ok(bad.warnings.some((w) => w.includes('timezone')));
+});
+
+test('compare_yoy needs jogruber; goal gets a hint when the tile is listed without a goal', () => {
+  const noJog = loadConfig(hexoWith({ user: 'a', providers: ['circle-api'], compare_yoy: true }));
+  assert.strictEqual(noJog.cfg.compare_yoy, false);
+  assert.ok(noJog.warnings.some((w) => w.includes('compare_yoy')));
+
+  const yes = loadConfig(hexoWith({ user: 'a', compare_yoy: true, goal: 365, stats: { items: ['total', 'goal'] } }));
+  assert.strictEqual(yes.cfg.compare_yoy, true);
+  assert.strictEqual(yes.cfg.goal, 365);
+  assert.deepStrictEqual(yes.warnings, []);
+
+  const missing = loadConfig(hexoWith({ user: 'a', stats: { items: ['goal'] } }));
+  assert.ok(missing.warnings.some((w) => w.includes('`goal` is listed')));
+});
+
+test('custom provider requires a url; stats items accept the new keys', () => {
+  const noUrl = loadConfig(hexoWith({ user: 'a', providers: ['custom'] }));
+  assert.ok(noUrl.warnings.some((w) => w.includes('custom_provider.url')));
+  assert.deepStrictEqual(noUrl.cfg.providers, DEFAULTS.providers);
+
+  const yes = loadConfig(hexoWith({
+    user: 'a',
+    providers: ['custom', 'jogruber'],
+    custom_provider: { url: 'https://example.test/c?u={user}', path: 'data.days', count_key: 'n' },
+    stats: { items: ['this_week', 'this_month', 'goal', 'nope'] },
+    goal: 100,
+    views: ['heatmap', 'weekday'],
+    pages: ['/']
+  }));
+  assert.deepStrictEqual(yes.cfg.providers, ['custom', 'jogruber']);
+  assert.strictEqual(yes.cfg.custom_provider.count_key, 'n');
+  assert.deepStrictEqual(yes.cfg.stats.items, ['this_week', 'this_month', 'goal']);
+  assert.deepStrictEqual(yes.cfg.views, ['heatmap', 'weekday']);
+  assert.deepStrictEqual(yes.cfg.pages, ['/']);
+  assert.ok(yes.warnings.some((w) => w.includes('Unknown stats item `nope`')));
+});
+
+test('locale: auto follows hexo.config.language', () => {
+  const zh = loadConfig({ config: { language: 'zh-CN', contribution_calendar: { user: 'a', locale: 'auto' } }, base_dir: tmpdir() });
+  assert.strictEqual(zh.cfg.locale, 'zh-CN');
+  const en = loadConfig({ config: { language: 'en', contribution_calendar: { user: 'a', locale: 'auto' } }, base_dir: tmpdir() });
+  assert.strictEqual(en.cfg.locale, 'en');
+  const none = loadConfig({ config: { contribution_calendar: { user: 'a', locale: 'auto' } }, base_dir: tmpdir() });
+  assert.strictEqual(none.cfg.locale, 'zh-CN');
+});
+
+test('parseBody supports a custom payload shape', () => {
+  const days = parseBody('custom', {
+    data: { days: [{ d: '2026-01-02', n: '4' }, { d: '2026-01-01', n: 1 }] }
+  }, { custom_provider: { path: 'data.days', date_key: 'd', count_key: 'n', nested: false } });
+  assert.deepStrictEqual(days.map((x) => x.date), ['2026-01-01', '2026-01-02']);
+  assert.strictEqual(days[1].count, 4);
 });
 
 test('numeric strings are coerced and cell size is range checked', () => {

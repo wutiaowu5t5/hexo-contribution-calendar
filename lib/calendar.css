@@ -739,6 +739,28 @@ button.ccal-month:focus-visible {
         padding: 10px 10px 8px;
     }
 
+    /* the action row (year nav + view switch + icons) must be able to wrap
+       instead of pushing the card wider than the viewport */
+    .ccal-head {
+        align-items: flex-start;
+    }
+
+    .ccal-actions {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        max-width: 100%;
+        gap: 4px;
+    }
+
+    .ccal-view-btn {
+        padding: 0 6px;
+        font-size: 10px;
+    }
+
+    .ccal-year-label {
+        min-width: 38px;
+    }
+
     .ccal-title-text {
         font-size: 14px;
     }
@@ -844,5 +866,153 @@ button.ccal-month:focus-visible {
     .ccal-view-btn,
     .ccal-badge {
         border: 1px solid CanvasText;
+    }
+}
+
+/* ---------------- future days ---------------- */
+/* a full-year payload carries days that have not happened yet; an outline
+   reads as "not yet" instead of "zero commits" */
+.ccal-cell.is-future {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ccal-line);
+    cursor: default;
+    pointer-events: none;
+}
+
+/* ---------------- goal progress ---------------- */
+.ccal-stat-progress {
+    display: block;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 2px;
+    background: var(--ccal-line);
+    overflow: hidden;
+}
+
+.ccal-stat-progress > i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--ccal-l4);
+    transition: width .5s ease;
+}
+
+/* ---------------- weekday distribution view ---------------- */
+.ccal-bars--weekday {
+    gap: 10px;
+    padding: 0 8%;
+}
+
+.ccal-bars--weekday .ccal-bar-col {
+    cursor: default;
+}
+
+/* ---------------- date range inputs (range_input: true) ---------------- */
+.ccal-rangebar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--ccal-dim);
+    font-size: 11px;
+}
+
+.ccal-rangebar[hidden] {
+    display: none;
+}
+
+.ccal-rangebar-label {
+    color: var(--ccal-dim);
+    font-size: 10px;
+}
+
+.ccal-rangebar-input {
+    padding: 2px 6px;
+    border: 1px solid var(--ccal-line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ccal-text);
+    font: inherit;
+    font-size: 11px;
+    color-scheme: light dark;
+}
+
+.ccal-rangebar-input:focus-visible {
+    outline: 2px solid var(--ccal-l3);
+    outline-offset: 1px;
+}
+
+/* ---------------- screen-reader only ---------------- */
+.ccal-sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---------------- responsive tweaks for the new bits ---------------- */
+@media screen and (max-width: 768px) {
+    .ccal-bars--weekday {
+        padding: 0;
+        gap: 6px;
+    }
+
+    /* only 7 columns here — the value labels fit on a phone */
+    .ccal-bars--weekday .ccal-bar-val {
+        display: inline;
+    }
+
+    .ccal-stat-progress {
+        height: 3px;
+    }
+}
+
+/* ---------------- print ---------------- */
+@media print {
+    .ccal-card {
+        border: 1px solid #d0d7de;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .ccal-scroll {
+        overflow: visible !important;
+    }
+
+    .ccal-scroll.is-scrollable {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .ccal-actions,
+    .ccal-toast,
+    .ccal-rangebar,
+    .ccal-notice,
+    .ccal-tooltip-form,
+    .ccal-tip {
+        display: none !important;
+    }
+
+    .ccal-cell,
+    .ccal-bar {
+        animation: none !important;
+    }
+
+    .ccal-bars {
+        height: 140px;
+    }
+
+    .ccal-foot {
+        display: flex !important;
     }
 }

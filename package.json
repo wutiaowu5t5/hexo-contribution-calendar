@@ -1,7 +1,7 @@
 {
   "name": "hexo-contribution-calendar",
-  "version": "0.1.4",
-  "description": "A configurable, dependency-free GitHub contribution calendar for Hexo: heatmap + monthly bars, dual data sources with automatic fallback, localStorage cache, build-time snapshot, i18n (zh-CN/en), dark mode and full keyboard/touch interaction.",
+  "version": "0.2.0",
+  "description": "A configurable, dependency-free GitHub contribution calendar for Hexo: heatmap / monthly bars / weekday views, dual providers with fallback + custom JSON, cache & build snapshot, YoY compare, yearly goal, SVG export, i18n (zh-CN/en), light & dark themes and full keyboard/touch interaction.",
   "main": "index.js",
   "files": [
     "index.js",
@@ -9,10 +9,12 @@
     "README.md",
     "README.en.md",
     "LICENSE",
-    "_config.yml"
+    "_config.yml",
+    "docs/",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test test/config.test.js"
+    "test": "node --test test/config.test.js test/core.test.js"
   },
   "keywords": [
     "hexo",
